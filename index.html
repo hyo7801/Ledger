@@ -182,6 +182,86 @@
     gap: 8px;
   }
 
+  .cal-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+    margin-bottom: 6px;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-sub);
+  }
+
+  .cal-grid {
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .cal-empty {
+    min-height: 48px;
+  }
+
+  .cal-day {
+    min-height: 48px;
+    padding: 4px 2px;
+    border-radius: 10px;
+    background: #f9fafb;
+    border: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 2px;
+    min-width: 0;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .cal-day.selected {
+    border-color: var(--primary);
+    background: #ebf3fe;
+    box-shadow: inset 0 0 0 1px var(--primary);
+  }
+
+  .cal-day-num {
+    font-size: 13px;
+    line-height: 1.1;
+  }
+
+  .cal-amt {
+    font-size: 10px;
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  .cal-amt.income { color: var(--income); }
+  .cal-amt.expense { color: var(--expense); }
+
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 10px;
+    font-size: 14px;
+    color: var(--text-sub);
+  }
+
+  .btn-chip {
+    min-height: 48px;
+    padding: 0 12px;
+    font-size: 14px;
+    background: #f2f4f6;
+    color: var(--text);
+    white-space: nowrap;
+  }
+
   .stat-item {
     margin-bottom: 12px;
   }
@@ -489,6 +569,14 @@
       </div>
     </section>
 
+    <section class="card" aria-label="월 달력">
+      <h2 class="section-title">월 달력</h2>
+      <div class="cal-weekdays" aria-hidden="true">
+        <div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div>
+      </div>
+      <div id="calendarGrid" class="cal-grid"></div>
+    </section>
+
     <section class="card" aria-label="지출 카테고리 통계">
       <h2 class="section-title">지출 카테고리 통계</h2>
       <div id="statsContainer"></div>
@@ -496,6 +584,10 @@
 
     <section class="card" aria-label="기록 검색 및 목록">
       <h2 class="section-title">내역 목록</h2>
+      <div id="filterBar" class="filter-bar" style="display:none;">
+        <span id="selectedDateLabel"></span>
+        <button id="showAllBtn" class="btn-chip" type="button">전체 보기</button>
+      </div>
       <div class="tools-row">
         <input id="searchInput" type="search" placeholder="메모·카테고리 검색" autocomplete="off">
       </div>
@@ -579,6 +671,7 @@
   let storageHealthy = true;
   let currentType = "expense";
   let pendingDeleteId = null;
+  let selectedDate = null;
 
   const kstToday = getKstDateParts();
   let viewYear = kstToday.year;
@@ -592,7 +685,11 @@
     totalIncome: document.getElementById("totalIncome"),
     totalExpense: document.getElementById("totalExpense"),
     totalBalance: document.getElementById("totalBalance"),
+    calendarGrid: document.getElementById("calendarGrid"),
     statsContainer: document.getElementById("statsContainer"),
+    filterBar: document.getElementById("filterBar"),
+    selectedDateLabel: document.getElementById("selectedDateLabel"),
+    showAllBtn: document.getElementById("showAllBtn"),
     searchInput: document.getElementById("searchInput"),
     listContainer: document.getElementById("listContainer"),
     exportCsvBtn: document.getElementById("exportCsvBtn"),
@@ -641,6 +738,19 @@
       return "-₩" + Math.abs(num).toLocaleString("ko-KR");
     }
     return "₩" + num.toLocaleString("ko-KR");
+  }
+
+  function formatCompact(amount) {
+    const num = Math.trunc(Number(amount) || 0);
+    const abs = Math.abs(num);
+    const sign = num < 0 ? "-" : "";
+    if (abs >= 100000000) {
+      return sign + (abs / 100000000).toFixed(1).replace(/\.0$/, "") + "억";
+    }
+    if (abs >= 10000) {
+      return sign + Math.round(abs / 10000).toLocaleString("ko-KR") + "만";
+    }
+    return sign + abs.toLocaleString("ko-KR");
   }
 
   function showStorageAlert(message) {
@@ -753,6 +863,68 @@
     renderCategoryOptions(selectedCategory);
   }
 
+  function renderCalendar(monthItems) {
+    el.calendarGrid.textContent = "";
+    const firstDow = new Date(Date.UTC(viewYear, viewMonth - 1, 1)).getUTCDay();
+    const daysInMonth = new Date(Date.UTC(viewYear, viewMonth, 0)).getUTCDate();
+
+    const dailyMap = {};
+    for (let i = 0; i < monthItems.length; i += 1) {
+      const item = monthItems[i];
+      if (!dailyMap[item.date]) {
+        dailyMap[item.date] = { income: 0, expense: 0 };
+      }
+      if (item.type === "income") {
+        dailyMap[item.date].income += item.amount;
+      } else {
+        dailyMap[item.date].expense += item.amount;
+      }
+    }
+
+    for (let e = 0; e < firstDow; e += 1) {
+      const empty = document.createElement("div");
+      empty.className = "cal-empty";
+      el.calendarGrid.appendChild(empty);
+    }
+
+    const prefix = getMonthKey(viewYear, viewMonth) + "-";
+    for (let d = 1; d <= daysInMonth; d += 1) {
+      const ymd = prefix + String(d).padStart(2, "0");
+      const sums = dailyMap[ymd] || { income: 0, expense: 0 };
+
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "cal-day" + (selectedDate === ymd ? " selected" : "");
+      btn.setAttribute("aria-label", ymd + " 선택");
+
+      const numEl = document.createElement("span");
+      numEl.className = "cal-day-num";
+      numEl.textContent = String(d);
+      btn.appendChild(numEl);
+
+      if (sums.income > 0) {
+        const incEl = document.createElement("span");
+        incEl.className = "cal-amt income";
+        incEl.textContent = "+" + formatCompact(sums.income);
+        btn.appendChild(incEl);
+      }
+
+      if (sums.expense > 0) {
+        const expEl = document.createElement("span");
+        expEl.className = "cal-amt expense";
+        expEl.textContent = "-" + formatCompact(sums.expense);
+        btn.appendChild(expEl);
+      }
+
+      btn.addEventListener("click", function () {
+        selectedDate = selectedDate === ymd ? null : ymd;
+        render();
+      });
+
+      el.calendarGrid.appendChild(btn);
+    }
+  }
+
   function render() {
     el.monthTitle.textContent = viewYear + "년 " + viewMonth + "월";
 
@@ -775,6 +947,7 @@
     el.totalExpense.textContent = formatWon(expenseSum);
     el.totalBalance.textContent = formatWon(incomeSum - expenseSum);
 
+    renderCalendar(monthItems);
     renderStats(expenseByCat, expenseSum);
     renderList(monthItems);
   }
@@ -833,9 +1006,19 @@
 
   function renderList(monthItems) {
     el.listContainer.textContent = "";
+
+    if (selectedDate) {
+      el.filterBar.style.display = "flex";
+      el.selectedDateLabel.textContent = selectedDate + " 내역만 표시 중";
+    } else {
+      el.filterBar.style.display = "none";
+      el.selectedDateLabel.textContent = "";
+    }
+
     const query = el.searchInput.value.trim().toLowerCase();
 
     const filtered = monthItems.filter(function (item) {
+      if (selectedDate && item.date !== selectedDate) return false;
       if (!query) return true;
       return (
         item.category.toLowerCase().indexOf(query) !== -1 ||
@@ -854,7 +1037,9 @@
     if (filtered.length === 0) {
       const empty = document.createElement("div");
       empty.className = "empty-state";
-      empty.textContent = "검색어와 일치하는 기록이 없습니다.";
+      empty.textContent = selectedDate
+        ? "선택한 날짜에 일치하는 기록이 없습니다."
+        : "검색어와 일치하는 기록이 없습니다.";
       el.listContainer.appendChild(empty);
       return;
     }
@@ -930,7 +1115,7 @@
   function openAddModal() {
     el.modalTitle.textContent = "기록 추가";
     el.entryId.value = "";
-    el.entryDate.value = getKstDateParts().ymd;
+    el.entryDate.value = selectedDate || getKstDateParts().ymd;
     el.entryAmount.value = "";
     el.entryMemo.value = "";
     el.formError.textContent = "";
@@ -1105,11 +1290,16 @@
       viewMonth = 1;
       viewYear += 1;
     }
+    selectedDate = null;
     render();
   }
 
   el.prevMonthBtn.addEventListener("click", function () { moveMonth(-1); });
   el.nextMonthBtn.addEventListener("click", function () { moveMonth(1); });
+  el.showAllBtn.addEventListener("click", function () {
+    selectedDate = null;
+    render();
+  });
   el.searchInput.addEventListener("input", render);
   el.exportCsvBtn.addEventListener("click", exportAllCsv);
   el.openAddBtn.addEventListener("click", openAddModal);
