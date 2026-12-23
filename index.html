@@ -117,6 +117,19 @@
     word-break: keep-all;
   }
 
+  .notice-banner {
+    background: #eff6ff;
+    border: 1px solid #bfdbfe;
+    color: #1e40af;
+    border-radius: 12px;
+    padding: 12px 14px;
+    font-size: 14px;
+    line-height: 1.5;
+    margin-bottom: 14px;
+    display: none;
+    word-break: keep-all;
+  }
+
   .summary-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
@@ -309,6 +322,25 @@
     flex-direction: column;
     gap: 8px;
     margin-bottom: 12px;
+  }
+
+  .backup-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .guide-list {
+    margin: 0;
+    padding-left: 18px;
+    color: var(--text-sub);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+
+  .guide-list strong {
+    color: var(--text);
   }
 
   input, select, textarea {
@@ -543,6 +575,7 @@
 <body>
   <div class="app">
     <div id="storageAlert" class="alert-banner" role="alert"></div>
+    <div id="statusNotice" class="notice-banner" role="status"></div>
 
     <div class="header">
       <div class="month-nav">
@@ -593,11 +626,31 @@
       </div>
       <div id="listContainer"></div>
     </section>
+
+    <section class="card" aria-label="백업 및 복원">
+      <h2 class="section-title">백업 및 복원</h2>
+      <div class="backup-grid">
+        <button id="exportJsonBtn" class="btn-secondary" type="button">JSON 백업</button>
+        <button id="importJsonBtn" class="btn-secondary" type="button">백업 가져오기</button>
+      </div>
+      <input id="backupFileInput" type="file" accept=".json,application/json" style="display:none;">
+      <button id="exportCsvBtn" class="btn-secondary" type="button">전체 CSV 저장</button>
+    </section>
+
+    <section class="card" aria-label="아이폰 홈 화면 안내">
+      <h2 class="section-title">아이폰 사용 안내</h2>
+      <ol class="guide-list">
+        <li><strong>Safari</strong>에서 이 가계부 주소를 엽니다.</li>
+        <li>아래 <strong>공유</strong> 버튼을 누릅니다.</li>
+        <li><strong>홈 화면에 추가</strong>를 선택합니다.</li>
+        <li>이후에는 브라우저 탭 대신 <strong>아이콘으로만 사용</strong>하고, 정기적으로 <strong>JSON 백업</strong>을 남겨 두세요.</li>
+      </ol>
+    </section>
   </div>
 
   <div class="bottom-bar">
     <div class="bottom-bar-inner">
-      <button id="exportCsvBtn" class="btn-secondary" type="button">전체 CSV 저장</button>
+      <button id="quickBackupBtn" class="btn-secondary" type="button">JSON 백업</button>
       <button id="openAddBtn" class="btn-primary" type="button">+ 기록 추가</button>
     </div>
   </div>
@@ -657,6 +710,17 @@
     </div>
   </div>
 
+  <div id="restoreModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="restoreTitle">
+    <div class="modal">
+      <h2 id="restoreTitle" class="modal-title">백업 복원 확인</h2>
+      <p id="restoreText" class="confirm-text"></p>
+      <div class="modal-actions">
+        <button id="cancelRestoreBtn" class="btn-secondary" type="button">취소</button>
+        <button id="confirmRestoreBtn" class="btn-primary" type="button">덮어쓰고 복원</button>
+      </div>
+    </div>
+  </div>
+
 <script>
 (function () {
   "use strict";
@@ -671,6 +735,7 @@
   let storageHealthy = true;
   let currentType = "expense";
   let pendingDeleteId = null;
+  let pendingRestoreRecords = null;
   let selectedDate = null;
 
   const kstToday = getKstDateParts();
@@ -679,6 +744,7 @@
 
   const el = {
     storageAlert: document.getElementById("storageAlert"),
+    statusNotice: document.getElementById("statusNotice"),
     prevMonthBtn: document.getElementById("prevMonthBtn"),
     nextMonthBtn: document.getElementById("nextMonthBtn"),
     monthTitle: document.getElementById("monthTitle"),
@@ -692,6 +758,10 @@
     showAllBtn: document.getElementById("showAllBtn"),
     searchInput: document.getElementById("searchInput"),
     listContainer: document.getElementById("listContainer"),
+    exportJsonBtn: document.getElementById("exportJsonBtn"),
+    quickBackupBtn: document.getElementById("quickBackupBtn"),
+    importJsonBtn: document.getElementById("importJsonBtn"),
+    backupFileInput: document.getElementById("backupFileInput"),
     exportCsvBtn: document.getElementById("exportCsvBtn"),
     openAddBtn: document.getElementById("openAddBtn"),
     entryModal: document.getElementById("entryModal"),
@@ -709,7 +779,11 @@
     confirmModal: document.getElementById("confirmModal"),
     confirmText: document.getElementById("confirmText"),
     cancelDeleteBtn: document.getElementById("cancelDeleteBtn"),
-    confirmDeleteBtn: document.getElementById("confirmDeleteBtn")
+    confirmDeleteBtn: document.getElementById("confirmDeleteBtn"),
+    restoreModal: document.getElementById("restoreModal"),
+    restoreText: document.getElementById("restoreText"),
+    cancelRestoreBtn: document.getElementById("cancelRestoreBtn"),
+    confirmRestoreBtn: document.getElementById("confirmRestoreBtn")
   };
 
   function getKstDateParts() {
@@ -763,13 +837,23 @@
     el.storageAlert.style.display = "block";
   }
 
+  function showStatusNotice(message) {
+    if (!message) {
+      el.statusNotice.style.display = "none";
+      el.statusNotice.textContent = "";
+      return;
+    }
+    el.statusNotice.textContent = message;
+    el.statusNotice.style.display = "block";
+  }
+
   function isValidRecord(item) {
     if (!item || typeof item !== "object") return false;
     if (typeof item.id !== "string" || !item.id) return false;
     if (item.type !== "income" && item.type !== "expense") return false;
     if (typeof item.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(item.date)) return false;
     if (typeof item.amount !== "number" || !Number.isInteger(item.amount) || item.amount < 1) return false;
-    if (typeof item.category !== "string" || !item.category) return false;
+    if (typeof item.category !== "string" || CATEGORIES[item.type].indexOf(item.category) === -1) return false;
     if (typeof item.memo !== "string") return false;
     return true;
   }
@@ -1149,6 +1233,11 @@
     el.confirmModal.classList.remove("open");
   }
 
+  function closeRestoreModal() {
+    pendingRestoreRecords = null;
+    el.restoreModal.classList.remove("open");
+  }
+
   function parseValidAmount(raw) {
     const cleaned = String(raw).replace(/,/g, "").trim();
     if (!cleaned) {
@@ -1245,6 +1334,108 @@
     render();
   }
 
+  function triggerDownload(blob, filename) {
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    setTimeout(function () {
+      URL.revokeObjectURL(url);
+    }, 1500);
+  }
+
+  function exportAllJson() {
+    const payload = {
+      app: "ledger_app",
+      storageKey: STORAGE_KEY,
+      exportedAt: new Date().toISOString(),
+      count: records.length,
+      records: sortByDateDesc(records)
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8;" });
+    triggerDownload(blob, "가계부_백업_" + getKstDateParts().ymd + ".json");
+    showStatusNotice("전체 기록 " + records.length + "건을 JSON 파일로 백업했습니다.");
+  }
+
+  function extractBackupRecords(parsed) {
+    let candidate = null;
+    if (Array.isArray(parsed)) {
+      candidate = parsed;
+    } else if (parsed && typeof parsed === "object" && Array.isArray(parsed.records)) {
+      candidate = parsed.records;
+    } else {
+      return { ok: false, message: "올바른 가계부 백업 JSON 형식이 아닙니다. 기존 기록은 그대로 유지됩니다." };
+    }
+
+    for (let i = 0; i < candidate.length; i += 1) {
+      if (!isValidRecord(candidate[i])) {
+        return { ok: false, message: "백업 파일에 손상되거나 잘못된 기록이 있어 가져오기를 취소했습니다. 기존 기록은 그대로 유지됩니다." };
+      }
+    }
+
+    return { ok: true, records: candidate.slice() };
+  }
+
+  function handleBackupFileChange(event) {
+    const file = event.target.files && event.target.files[0];
+    event.target.value = "";
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = function () {
+      try {
+        const parsed = JSON.parse(String(reader.result || ""));
+        const check = extractBackupRecords(parsed);
+        if (!check.ok) {
+          showStatusNotice(check.message);
+          return;
+        }
+        pendingRestoreRecords = check.records;
+        el.restoreText.textContent =
+          "선택한 백업 파일에 " +
+          check.records.length +
+          "건의 기록이 있습니다. 복원하면 현재 기록을 덮어씁니다. 계속하시겠습니까?";
+        el.restoreModal.classList.add("open");
+      } catch (err) {
+        showStatusNotice("JSON 파일을 읽을 수 없습니다. 올바른 백업 파일인지 확인해 주세요. 기존 기록은 그대로 유지됩니다.");
+      }
+    };
+    reader.onerror = function () {
+      showStatusNotice("파일을 불러오는 중 오류가 발생했습니다. 기존 기록은 그대로 유지됩니다.");
+    };
+    reader.readAsText(file, "utf-8");
+  }
+
+  function handleConfirmRestore() {
+    if (!pendingRestoreRecords) return;
+    const prevRecords = records.slice();
+    const prevHealthy = storageHealthy;
+    records = pendingRestoreRecords.slice();
+    storageHealthy = true;
+
+    if (!saveRecords()) {
+      records = prevRecords;
+      storageHealthy = prevHealthy;
+      closeRestoreModal();
+      return;
+    }
+
+    const restoredCount = records.length;
+    selectedDate = null;
+    if (records.length > 0) {
+      const latest = sortByDateDesc(records)[0];
+      const parts = latest.date.split("-");
+      viewYear = Number(parts[0]);
+      viewMonth = Number(parts[1]);
+    }
+    closeRestoreModal();
+    render();
+    showStatusNotice("백업에서 " + restoredCount + "건의 기록을 복원했습니다.");
+  }
+
   function escapeCsvField(val) {
     const str = String(val === undefined || val === null ? "" : val);
     if (str.indexOf('"') !== -1 || str.indexOf(",") !== -1 || str.indexOf("\n") !== -1) {
@@ -1269,16 +1460,7 @@
     }
     const csvContent = "\uFEFF" + lines.join("\r\n");
     const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "가계부_전체_" + getKstDateParts().ymd + ".csv";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    setTimeout(function () {
-      URL.revokeObjectURL(url);
-    }, 1500);
+    triggerDownload(blob, "가계부_전체_" + getKstDateParts().ymd + ".csv");
   }
 
   function moveMonth(delta) {
@@ -1301,6 +1483,12 @@
     render();
   });
   el.searchInput.addEventListener("input", render);
+  el.exportJsonBtn.addEventListener("click", exportAllJson);
+  el.quickBackupBtn.addEventListener("click", exportAllJson);
+  el.importJsonBtn.addEventListener("click", function () {
+    el.backupFileInput.click();
+  });
+  el.backupFileInput.addEventListener("change", handleBackupFileChange);
   el.exportCsvBtn.addEventListener("click", exportAllCsv);
   el.openAddBtn.addEventListener("click", openAddModal);
   el.typeExpenseBtn.addEventListener("click", function () { setEntryType("expense"); });
@@ -1309,12 +1497,17 @@
   el.entryForm.addEventListener("submit", handleSave);
   el.cancelDeleteBtn.addEventListener("click", closeDeleteModal);
   el.confirmDeleteBtn.addEventListener("click", handleConfirmDelete);
+  el.cancelRestoreBtn.addEventListener("click", closeRestoreModal);
+  el.confirmRestoreBtn.addEventListener("click", handleConfirmRestore);
 
   el.entryModal.addEventListener("click", function (e) {
     if (e.target === el.entryModal) closeEntryModal();
   });
   el.confirmModal.addEventListener("click", function (e) {
     if (e.target === el.confirmModal) closeDeleteModal();
+  });
+  el.restoreModal.addEventListener("click", function (e) {
+    if (e.target === el.restoreModal) closeRestoreModal();
   });
 
   loadRecords();
