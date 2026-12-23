@@ -73,6 +73,25 @@
     white-space: nowrap;
   }
 
+  .tab-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+
+  .tab-btn {
+    background: var(--surface);
+    color: var(--text-sub);
+    box-shadow: var(--shadow);
+    min-height: 48px;
+  }
+
+  .tab-btn.active {
+    background: var(--primary);
+    color: #fff;
+  }
+
   button {
     font-family: inherit;
     font-size: 16px;
@@ -104,6 +123,16 @@
     width: 100%;
   }
 
+  .sticky-notices {
+    position: sticky;
+    top: 8px;
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+
   .alert-banner {
     background: #fffbeb;
     border: 1px solid #fde68a;
@@ -112,9 +141,9 @@
     padding: 12px 14px;
     font-size: 14px;
     line-height: 1.5;
-    margin-bottom: 14px;
     display: none;
     word-break: keep-all;
+    box-shadow: var(--shadow);
   }
 
   .notice-banner {
@@ -125,9 +154,9 @@
     padding: 12px 14px;
     font-size: 14px;
     line-height: 1.5;
-    margin-bottom: 14px;
     display: none;
     word-break: keep-all;
+    box-shadow: var(--shadow);
   }
 
   .summary-grid {
@@ -324,11 +353,61 @@
     margin-bottom: 12px;
   }
 
+  .inline-add {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .cat-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .cat-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: #f2f4f6;
+    color: var(--text);
+    border-radius: 999px;
+    padding: 6px 10px 6px 14px;
+    font-size: 14px;
+    font-weight: 600;
+    min-height: 48px;
+  }
+
+  .cat-del-btn {
+    min-height: 48px;
+    min-width: 48px;
+    padding: 0 8px;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--expense);
+    font-size: 14px;
+  }
+
+  .cat-lock-tag {
+    font-size: 12px;
+    color: var(--text-sub);
+    padding-right: 4px;
+  }
+
   .backup-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 8px;
     margin-bottom: 10px;
+  }
+
+  .backup-note {
+    font-size: 13px;
+    color: var(--text-sub);
+    line-height: 1.5;
+    margin: 0 0 10px;
+    word-break: keep-all;
   }
 
   .guide-list {
@@ -574,61 +653,112 @@
 </head>
 <body>
   <div class="app">
-    <div id="storageAlert" class="alert-banner" role="alert"></div>
-    <div id="statusNotice" class="notice-banner" role="status"></div>
-
-    <div class="header">
-      <div class="month-nav">
-        <button id="prevMonthBtn" class="btn-nav" type="button" aria-label="이전 달">이전</button>
-        <div id="monthTitle" class="month-title">0000년 0월</div>
-        <button id="nextMonthBtn" class="btn-nav" type="button" aria-label="다음 달">다음</button>
-      </div>
+    <div class="sticky-notices">
+      <div id="storageAlert" class="alert-banner" role="alert"></div>
+      <div id="statusNotice" class="notice-banner" role="status"></div>
     </div>
 
-    <section class="card" aria-label="월별 합계">
-      <div class="summary-grid">
-        <div class="summary-box income">
-          <div class="summary-label">수입</div>
-          <div id="totalIncome" class="summary-value">₩0</div>
+    <div class="tab-bar" role="tablist" aria-label="화면 전환">
+      <button id="tabLedgerBtn" class="tab-btn active" type="button" role="tab" aria-selected="true">가계부</button>
+      <button id="tabAssetsBtn" class="tab-btn" type="button" role="tab" aria-selected="false">자산</button>
+    </div>
+
+    <div id="ledgerView">
+      <div class="header">
+        <div class="month-nav">
+          <button id="prevMonthBtn" class="btn-nav" type="button" aria-label="이전 달">이전</button>
+          <div id="monthTitle" class="month-title">0000년 0월</div>
+          <button id="nextMonthBtn" class="btn-nav" type="button" aria-label="다음 달">다음</button>
         </div>
-        <div class="summary-box expense">
-          <div class="summary-label">지출</div>
-          <div id="totalExpense" class="summary-value">₩0</div>
+      </div>
+
+      <section class="card" aria-label="월별 합계">
+        <div class="summary-grid">
+          <div class="summary-box income">
+            <div class="summary-label">수입</div>
+            <div id="totalIncome" class="summary-value">₩0</div>
+          </div>
+          <div class="summary-box expense">
+            <div class="summary-label">지출</div>
+            <div id="totalExpense" class="summary-value">₩0</div>
+          </div>
         </div>
-      </div>
-      <div class="balance-row">
-        <div class="balance-label">이 달 잔액 (이월 없음)</div>
-        <div id="totalBalance" class="balance-value">₩0</div>
-      </div>
-    </section>
+        <div class="balance-row">
+          <div class="balance-label">이 달 잔액 (이월 없음)</div>
+          <div id="totalBalance" class="balance-value">₩0</div>
+        </div>
+      </section>
 
-    <section class="card" aria-label="월 달력">
-      <h2 class="section-title">월 달력</h2>
-      <div class="cal-weekdays" aria-hidden="true">
-        <div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div>
-      </div>
-      <div id="calendarGrid" class="cal-grid"></div>
-    </section>
+      <section class="card" aria-label="월 달력">
+        <h2 class="section-title">월 달력</h2>
+        <div class="cal-weekdays" aria-hidden="true">
+          <div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div>
+        </div>
+        <div id="calendarGrid" class="cal-grid"></div>
+      </section>
 
-    <section class="card" aria-label="지출 카테고리 통계">
-      <h2 class="section-title">지출 카테고리 통계</h2>
-      <div id="statsContainer"></div>
-    </section>
+      <section class="card" aria-label="지출 카테고리 통계">
+        <h2 class="section-title">지출 카테고리 통계</h2>
+        <div id="statsContainer"></div>
+      </section>
 
-    <section class="card" aria-label="기록 검색 및 목록">
-      <h2 class="section-title">내역 목록</h2>
-      <div id="filterBar" class="filter-bar" style="display:none;">
-        <span id="selectedDateLabel"></span>
-        <button id="showAllBtn" class="btn-chip" type="button">전체 보기</button>
-      </div>
-      <div class="tools-row">
-        <input id="searchInput" type="search" placeholder="메모·카테고리 검색" autocomplete="off">
-      </div>
-      <div id="listContainer"></div>
-    </section>
+      <section class="card" aria-label="기록 검색 및 목록">
+        <h2 class="section-title">내역 목록</h2>
+        <div id="filterBar" class="filter-bar" style="display:none;">
+          <span id="selectedDateLabel"></span>
+          <button id="showAllBtn" class="btn-chip" type="button">전체 보기</button>
+        </div>
+        <div class="tools-row">
+          <input id="searchInput" type="search" placeholder="메모·카테고리 검색" autocomplete="off">
+        </div>
+        <div id="listContainer"></div>
+      </section>
+
+      <section class="card" aria-label="카테고리 관리">
+        <h2 class="section-title">지출 카테고리 관리</h2>
+        <div class="inline-add">
+          <input id="newExpenseCatInput" type="text" placeholder="새 지출 카테고리" autocomplete="off">
+          <button id="addExpenseCatBtn" class="btn-secondary" type="button" style="width:auto;">추가</button>
+        </div>
+        <div id="expenseCatChips" class="cat-chips" style="margin-bottom:16px;"></div>
+
+        <h2 class="section-title">수입 카테고리 관리</h2>
+        <div class="inline-add">
+          <input id="newIncomeCatInput" type="text" placeholder="새 수입 카테고리" autocomplete="off">
+          <button id="addIncomeCatBtn" class="btn-secondary" type="button" style="width:auto;">추가</button>
+        </div>
+        <div id="incomeCatChips" class="cat-chips"></div>
+        <div id="catError" class="error-msg" role="alert"></div>
+      </section>
+    </div>
+
+    <div id="assetsView" style="display:none;">
+      <section class="card" aria-label="총자산 요약">
+        <div class="summary-grid">
+          <div class="summary-box income">
+            <div class="summary-label">은행 합계</div>
+            <div id="bankTotal" class="summary-value">₩0</div>
+          </div>
+          <div class="summary-box">
+            <div class="summary-label">주식 합계</div>
+            <div id="stockTotal" class="summary-value">₩0</div>
+          </div>
+        </div>
+        <div class="balance-row">
+          <div class="balance-label">총자산 (수입·지출과 별도)</div>
+          <div id="assetGrandTotal" class="balance-value">₩0</div>
+        </div>
+      </section>
+
+      <section class="card" aria-label="자산 목록">
+        <h2 class="section-title">자산 항목 (계좌번호 입력 금지)</h2>
+        <div id="assetListContainer"></div>
+      </section>
+    </div>
 
     <section class="card" aria-label="백업 및 복원">
       <h2 class="section-title">백업 및 복원</h2>
+      <p class="backup-note">JSON 백업에는 기록·자산·카테고리가 모두 담깁니다. 자산 금액이 포함되니 남에게 보내지 마세요. 자산 정보가 없는 예전 백업을 가져와도 현재 자산은 유지됩니다.</p>
       <div class="backup-grid">
         <button id="exportJsonBtn" class="btn-secondary" type="button">JSON 백업</button>
         <button id="importJsonBtn" class="btn-secondary" type="button">백업 가져오기</button>
@@ -699,6 +829,40 @@
     </div>
   </div>
 
+  <div id="assetModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="assetModalTitle">
+    <div class="modal">
+      <h2 id="assetModalTitle" class="modal-title">자산 추가</h2>
+      <form id="assetForm" novalidate>
+        <input id="assetId" type="hidden" value="">
+
+        <div class="form-group">
+          <label class="form-label" for="assetType">종류</label>
+          <select id="assetType">
+            <option value="bank">은행</option>
+            <option value="stock">주식</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="assetName">이름 (계좌번호 입력 금지)</label>
+          <input id="assetName" type="text" placeholder="예: 생활비 통장, 국내 ETF" autocomplete="off">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="assetAmount">금액 (0원 이상 정수)</label>
+          <input id="assetAmount" type="text" inputmode="numeric" placeholder="예: 1500000 또는 0" autocomplete="off">
+        </div>
+
+        <div id="assetError" class="error-msg" role="alert"></div>
+
+        <div class="modal-actions">
+          <button id="cancelAssetBtn" class="btn-secondary" type="button">취소</button>
+          <button id="saveAssetBtn" class="btn-primary" type="submit">저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
   <div id="confirmModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
     <div class="modal">
       <h2 id="confirmTitle" class="modal-title">삭제 확인</h2>
@@ -726,16 +890,25 @@
   "use strict";
 
   const STORAGE_KEY = "ledger_app_records_v1";
-  const CATEGORIES = {
+  const ASSETS_STORAGE_KEY = "ledger_app_assets_v1";
+  const CATEGORIES_STORAGE_KEY = "ledger_app_categories_v1";
+
+  const DEFAULT_CATEGORIES = {
     expense: ["식비", "교통", "주거", "통신", "쇼핑", "의료", "문화", "기타"],
     income: ["급여", "용돈", "기타"]
   };
 
   let records = [];
+  let assets = [];
+  let categories = cloneCategories(DEFAULT_CATEGORIES);
+
   let storageHealthy = true;
+  let assetsStorageHealthy = true;
+  let categoriesStorageHealthy = true;
+  let activeTab = "ledger";
   let currentType = "expense";
-  let pendingDeleteId = null;
-  let pendingRestoreRecords = null;
+  let pendingDelete = null; // { kind: "record" | "asset" | "category", id?: string, type?: string, name?: string }
+  let pendingRestoreBundle = null;
   let selectedDate = null;
 
   const kstToday = getKstDateParts();
@@ -745,6 +918,10 @@
   const el = {
     storageAlert: document.getElementById("storageAlert"),
     statusNotice: document.getElementById("statusNotice"),
+    tabLedgerBtn: document.getElementById("tabLedgerBtn"),
+    tabAssetsBtn: document.getElementById("tabAssetsBtn"),
+    ledgerView: document.getElementById("ledgerView"),
+    assetsView: document.getElementById("assetsView"),
     prevMonthBtn: document.getElementById("prevMonthBtn"),
     nextMonthBtn: document.getElementById("nextMonthBtn"),
     monthTitle: document.getElementById("monthTitle"),
@@ -758,6 +935,17 @@
     showAllBtn: document.getElementById("showAllBtn"),
     searchInput: document.getElementById("searchInput"),
     listContainer: document.getElementById("listContainer"),
+    newExpenseCatInput: document.getElementById("newExpenseCatInput"),
+    addExpenseCatBtn: document.getElementById("addExpenseCatBtn"),
+    expenseCatChips: document.getElementById("expenseCatChips"),
+    newIncomeCatInput: document.getElementById("newIncomeCatInput"),
+    addIncomeCatBtn: document.getElementById("addIncomeCatBtn"),
+    incomeCatChips: document.getElementById("incomeCatChips"),
+    catError: document.getElementById("catError"),
+    bankTotal: document.getElementById("bankTotal"),
+    stockTotal: document.getElementById("stockTotal"),
+    assetGrandTotal: document.getElementById("assetGrandTotal"),
+    assetListContainer: document.getElementById("assetListContainer"),
     exportJsonBtn: document.getElementById("exportJsonBtn"),
     quickBackupBtn: document.getElementById("quickBackupBtn"),
     importJsonBtn: document.getElementById("importJsonBtn"),
@@ -776,7 +964,17 @@
     entryMemo: document.getElementById("entryMemo"),
     formError: document.getElementById("formError"),
     cancelEntryBtn: document.getElementById("cancelEntryBtn"),
+    assetModal: document.getElementById("assetModal"),
+    assetModalTitle: document.getElementById("assetModalTitle"),
+    assetForm: document.getElementById("assetForm"),
+    assetId: document.getElementById("assetId"),
+    assetType: document.getElementById("assetType"),
+    assetName: document.getElementById("assetName"),
+    assetAmount: document.getElementById("assetAmount"),
+    assetError: document.getElementById("assetError"),
+    cancelAssetBtn: document.getElementById("cancelAssetBtn"),
     confirmModal: document.getElementById("confirmModal"),
+    confirmTitle: document.getElementById("confirmTitle"),
     confirmText: document.getElementById("confirmText"),
     cancelDeleteBtn: document.getElementById("cancelDeleteBtn"),
     confirmDeleteBtn: document.getElementById("confirmDeleteBtn"),
@@ -785,6 +983,31 @@
     cancelRestoreBtn: document.getElementById("cancelRestoreBtn"),
     confirmRestoreBtn: document.getElementById("confirmRestoreBtn")
   };
+
+  function cloneCategories(src) {
+    return {
+      expense: Array.isArray(src && src.expense) ? src.expense.slice() : DEFAULT_CATEGORIES.expense.slice(),
+      income: Array.isArray(src && src.income) ? src.income.slice() : DEFAULT_CATEGORIES.income.slice()
+    };
+  }
+
+  function normalizeCategoryList(list) {
+    const out = [];
+    const seen = {};
+    if (Array.isArray(list)) {
+      for (let i = 0; i < list.length; i += 1) {
+        if (typeof list[i] !== "string") continue;
+        const name = list[i].trim();
+        if (!name || seen[name]) continue;
+        seen[name] = true;
+        out.push(name);
+      }
+    }
+    if (!seen["기타"]) {
+      out.push("기타");
+    }
+    return out;
+  }
 
   function getKstDateParts() {
     const formatter = new Intl.DateTimeFormat("en-CA", {
@@ -827,13 +1050,23 @@
     return sign + abs.toLocaleString("ko-KR");
   }
 
-  function showStorageAlert(message) {
-    if (!message) {
+  function syncStorageAlert() {
+    const messages = [];
+    if (!storageHealthy) {
+      messages.push("기록 저장 데이터가 손상되어 기존 기록을 덮어쓰지 않고 보호 중입니다.");
+    }
+    if (!assetsStorageHealthy) {
+      messages.push("자산 저장 데이터에 잘못된 항목이 있어 기존 자산을 덮어쓰지 않고 보호 중입니다.");
+    }
+    if (!categoriesStorageHealthy) {
+      messages.push("카테고리 저장 데이터가 손상되어 덮어쓰기를 중단했습니다.");
+    }
+    if (messages.length === 0) {
       el.storageAlert.style.display = "none";
       el.storageAlert.textContent = "";
       return;
     }
-    el.storageAlert.textContent = message;
+    el.storageAlert.textContent = messages.join(" ");
     el.storageAlert.style.display = "block";
   }
 
@@ -847,14 +1080,24 @@
     el.statusNotice.style.display = "block";
   }
 
+  // 삭제된 카테고리가 기존 기록에 남아 있어도 손상 데이터로 취급하지 않음
   function isValidRecord(item) {
     if (!item || typeof item !== "object") return false;
     if (typeof item.id !== "string" || !item.id) return false;
     if (item.type !== "income" && item.type !== "expense") return false;
     if (typeof item.date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(item.date)) return false;
     if (typeof item.amount !== "number" || !Number.isInteger(item.amount) || item.amount < 1) return false;
-    if (typeof item.category !== "string" || CATEGORIES[item.type].indexOf(item.category) === -1) return false;
+    if (typeof item.category !== "string" || !item.category.trim()) return false;
     if (typeof item.memo !== "string") return false;
+    return true;
+  }
+
+  function isValidAsset(item) {
+    if (!item || typeof item !== "object") return false;
+    if (typeof item.id !== "string" || !item.id) return false;
+    if (item.type !== "bank" && item.type !== "stock") return false;
+    if (typeof item.name !== "string" || !item.name.trim()) return false;
+    if (typeof item.amount !== "number" || !Number.isInteger(item.amount) || item.amount < 0) return false;
     return true;
   }
 
@@ -864,13 +1107,14 @@
       if (raw === null) {
         records = [];
         storageHealthy = true;
+        syncStorageAlert();
         return;
       }
       const parsed = JSON.parse(raw);
       if (!Array.isArray(parsed)) {
         storageHealthy = false;
         records = [];
-        showStorageAlert("저장된 데이터가 손상되어 기존 데이터를 보호하기 위해 불러오기 및 덮어쓰기를 중단했습니다.");
+        syncStorageAlert();
         return;
       }
       const valid = [];
@@ -882,27 +1126,105 @@
         }
       }
       records = valid;
-      if (!storageHealthy) {
-        showStorageAlert("일부 저장 데이터가 손상되어 기존 데이터를 덮어쓰지 않고 읽기 전용 상태로 열었습니다.");
-      }
+      syncStorageAlert();
     } catch (err) {
       storageHealthy = false;
       records = [];
-      showStorageAlert("브라우저 저장소(localStorage)를 읽을 수 없습니다. 기존 데이터를 보호하기 위해 저장 기능이 제한됩니다.");
+      syncStorageAlert();
     }
+  }
+
+  function loadAssetsAndCategories() {
+    try {
+      const rawAssets = window.localStorage.getItem(ASSETS_STORAGE_KEY);
+      if (rawAssets !== null) {
+        const parsedAssets = JSON.parse(rawAssets);
+        if (!Array.isArray(parsedAssets)) {
+          assetsStorageHealthy = false;
+          assets = [];
+        } else {
+          const allValid = parsedAssets.every(isValidAsset);
+          if (!allValid) {
+            assetsStorageHealthy = false;
+            assets = [];
+          } else {
+            assetsStorageHealthy = true;
+            assets = parsedAssets.slice();
+          }
+        }
+      } else {
+        assetsStorageHealthy = true;
+        assets = [];
+      }
+    } catch (err) {
+      assetsStorageHealthy = false;
+      assets = [];
+    }
+
+    try {
+      const rawCats = window.localStorage.getItem(CATEGORIES_STORAGE_KEY);
+      if (rawCats !== null) {
+        const parsedCats = JSON.parse(rawCats);
+        if (parsedCats && typeof parsedCats === "object") {
+          categoriesStorageHealthy = true;
+          categories = {
+            expense: normalizeCategoryList(parsedCats.expense),
+            income: normalizeCategoryList(parsedCats.income)
+          };
+        } else {
+          categoriesStorageHealthy = false;
+        }
+      } else {
+        categoriesStorageHealthy = true;
+      }
+    } catch (err) {
+      categoriesStorageHealthy = false;
+    }
+
+    syncStorageAlert();
   }
 
   function saveRecords() {
     if (!storageHealthy) {
-      showStorageAlert("기존 데이터 보호를 위해 저장을 중단했습니다. 손상된 저장 데이터를 확인해 주세요.");
+      syncStorageAlert();
       return false;
     }
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
-      showStorageAlert("");
+      syncStorageAlert();
       return true;
     } catch (err) {
-      showStorageAlert("저장에 실패했습니다. 저장 공간이 부족하거나 브라우저 설정으로 저장이 차단되었습니다.");
+      showStatusNotice("기록 저장에 실패했습니다. 저장 공간이나 브라우저 설정을 확인해 주세요.");
+      return false;
+    }
+  }
+
+  function saveAssets() {
+    if (!assetsStorageHealthy) {
+      syncStorageAlert();
+      return false;
+    }
+    try {
+      window.localStorage.setItem(ASSETS_STORAGE_KEY, JSON.stringify(assets));
+      syncStorageAlert();
+      return true;
+    } catch (err) {
+      showStatusNotice("자산 저장에 실패했습니다. 저장 공간이나 브라우저 설정을 확인해 주세요.");
+      return false;
+    }
+  }
+
+  function saveCategories() {
+    if (!categoriesStorageHealthy) {
+      syncStorageAlert();
+      return false;
+    }
+    try {
+      window.localStorage.setItem(CATEGORIES_STORAGE_KEY, JSON.stringify(categories));
+      syncStorageAlert();
+      return true;
+    } catch (err) {
+      showStatusNotice("카테고리 저장에 실패했습니다. 저장 공간이나 브라우저 설정을 확인해 주세요.");
       return false;
     }
   }
@@ -926,14 +1248,35 @@
     return sortByDateDesc(filtered);
   }
 
+  function switchTab(tab) {
+    activeTab = tab === "assets" ? "assets" : "ledger";
+    const isAssets = activeTab === "assets";
+    el.tabLedgerBtn.classList.toggle("active", !isAssets);
+    el.tabAssetsBtn.classList.toggle("active", isAssets);
+    el.tabLedgerBtn.setAttribute("aria-selected", String(!isAssets));
+    el.tabAssetsBtn.setAttribute("aria-selected", String(isAssets));
+    el.ledgerView.style.display = isAssets ? "none" : "block";
+    el.assetsView.style.display = isAssets ? "block" : "none";
+    el.openAddBtn.textContent = isAssets ? "+ 자산 추가" : "+ 기록 추가";
+    render();
+  }
+
   function renderCategoryOptions(selectedCategory) {
-    const list = CATEGORIES[currentType];
+    const list = categories[currentType] || DEFAULT_CATEGORIES[currentType];
     el.entryCategory.textContent = "";
+    const hasSelected = selectedCategory && list.indexOf(selectedCategory) !== -1;
+    if (selectedCategory && !hasSelected) {
+      const legacyOpt = document.createElement("option");
+      legacyOpt.value = selectedCategory;
+      legacyOpt.textContent = selectedCategory + " (삭제됨)";
+      legacyOpt.selected = true;
+      el.entryCategory.appendChild(legacyOpt);
+    }
     for (let i = 0; i < list.length; i += 1) {
       const opt = document.createElement("option");
       opt.value = list[i];
       opt.textContent = list[i];
-      if (selectedCategory && selectedCategory === list[i]) {
+      if (hasSelected && selectedCategory === list[i]) {
         opt.selected = true;
       }
       el.entryCategory.appendChild(opt);
@@ -945,6 +1288,86 @@
     el.typeExpenseBtn.classList.toggle("active", currentType === "expense");
     el.typeIncomeBtn.classList.toggle("active", currentType === "income");
     renderCategoryOptions(selectedCategory);
+  }
+
+  function renderCategoryChips(type, container) {
+    container.textContent = "";
+    const list = categories[type] || [];
+    for (let i = 0; i < list.length; i += 1) {
+      const name = list[i];
+      const chip = document.createElement("span");
+      chip.className = "cat-chip";
+
+      const label = document.createElement("span");
+      label.textContent = name;
+      chip.appendChild(label);
+
+      if (name === "기타") {
+        const tag = document.createElement("span");
+        tag.className = "cat-lock-tag";
+        tag.textContent = "기본";
+        chip.appendChild(tag);
+      } else {
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "cat-del-btn";
+        delBtn.setAttribute("aria-label", name + " 카테고리 삭제");
+        delBtn.textContent = "×";
+        delBtn.addEventListener("click", function () {
+          const typeLabel = type === "income" ? "수입" : "지출";
+          openDeleteModal(
+            "category",
+            null,
+            typeLabel + " '" + name + "' 카테고리를 삭제하시겠습니까? 기존 기록의 카테고리 이름은 그대로 유지됩니다.",
+            { type: type, name: name }
+          );
+        });
+        chip.appendChild(delBtn);
+      }
+      container.appendChild(chip);
+    }
+  }
+
+  function handleAddCategory(type, inputEl) {
+    el.catError.textContent = "";
+    const name = inputEl.value.trim();
+    if (!name) {
+      el.catError.textContent = "카테고리 이름을 입력해 주세요.";
+      return;
+    }
+    const list = categories[type];
+    if (list.indexOf(name) !== -1) {
+      el.catError.textContent = "이미 있는 카테고리입니다.";
+      return;
+    }
+    const prev = cloneCategories(categories);
+    categories[type] = list.concat(name);
+    if (!saveCategories()) {
+      categories = prev;
+      return;
+    }
+    inputEl.value = "";
+    renderCategoryChips("expense", el.expenseCatChips);
+    renderCategoryChips("income", el.incomeCatChips);
+    renderCategoryOptions(el.entryCategory.value);
+  }
+
+  function executeDeleteCategory(type, name) {
+    if (name === "기타") return;
+    el.catError.textContent = "";
+    const prev = cloneCategories(categories);
+    categories[type] = categories[type].filter(function (c) { return c !== name; });
+    if (categories[type].indexOf("기타") === -1) {
+      categories[type].push("기타");
+    }
+    if (!saveCategories()) {
+      categories = prev;
+      return;
+    }
+    renderCategoryChips("expense", el.expenseCatChips);
+    renderCategoryChips("income", el.incomeCatChips);
+    renderCategoryOptions(el.entryCategory.value);
+    showStatusNotice("'" + name + "' 카테고리를 삭제했습니다. 기존 기록의 카테고리 이름은 그대로 유지됩니다.");
   }
 
   function renderCalendar(monthItems) {
@@ -1034,6 +1457,9 @@
     renderCalendar(monthItems);
     renderStats(expenseByCat, expenseSum);
     renderList(monthItems);
+    renderCategoryChips("expense", el.expenseCatChips);
+    renderCategoryChips("income", el.incomeCatChips);
+    renderAssets();
   }
 
   function renderStats(expenseByCat, expenseSum) {
@@ -1049,7 +1475,7 @@
     if (entries.length === 0 || expenseSum === 0) {
       const empty = document.createElement("div");
       empty.className = "empty-state";
-      empty.textContent = "이번 달 지출 내역이 없어 통계를 표시할 수 없습니다.";
+      empty.textContent = "이 달 지출 내역이 없어 통계를 표시할 수 없습니다.";
       el.statsContainer.appendChild(empty);
       return;
     }
@@ -1181,7 +1607,7 @@
       delBtn.className = "btn-danger";
       delBtn.textContent = "삭제";
       delBtn.addEventListener("click", function () {
-        openDeleteModal(item);
+        openDeleteModal("record", item.id, item.date + " " + item.category + " " + formatWon(item.amount) + " 기록을 삭제하시겠습니까?");
       });
 
       actions.appendChild(editBtn);
@@ -1196,7 +1622,97 @@
     el.listContainer.appendChild(listEl);
   }
 
+  function renderAssets() {
+    let bankSum = 0;
+    let stockSum = 0;
+    for (let i = 0; i < assets.length; i += 1) {
+      if (assets[i].type === "bank") bankSum += assets[i].amount;
+      else stockSum += assets[i].amount;
+    }
+
+    el.bankTotal.textContent = formatWon(bankSum);
+    el.stockTotal.textContent = formatWon(stockSum);
+    el.assetGrandTotal.textContent = formatWon(bankSum + stockSum);
+
+    el.assetListContainer.textContent = "";
+    if (assets.length === 0) {
+      const empty = document.createElement("div");
+      empty.className = "empty-state";
+      empty.textContent = assetsStorageHealthy
+        ? "등록된 자산이 없습니다. 아래의 '+ 자산 추가' 버튼으로 은행·주식 항목을 입력해 보세요."
+        : "저장된 자산 데이터에 잘못된 항목이 있어 보호 모드입니다. 기존 자산을 덮어쓰지 않습니다.";
+      el.assetListContainer.appendChild(empty);
+      return;
+    }
+
+    const listEl = document.createElement("div");
+    listEl.className = "tx-list";
+
+    for (let i = 0; i < assets.length; i += 1) {
+      const item = assets[i];
+      const card = document.createElement("div");
+      card.className = "tx-item";
+
+      const top = document.createElement("div");
+      top.className = "tx-top";
+
+      const meta = document.createElement("div");
+      meta.className = "tx-meta";
+
+      const badge = document.createElement("span");
+      badge.className = "tx-category " + (item.type === "bank" ? "income" : "expense");
+      badge.textContent = item.type === "bank" ? "은행" : "주식";
+      meta.appendChild(badge);
+
+      const nameEl = document.createElement("div");
+      nameEl.className = "tx-memo";
+      nameEl.style.margin = "6px 0 0";
+      nameEl.textContent = item.name;
+      meta.appendChild(nameEl);
+
+      const amtEl = document.createElement("div");
+      amtEl.className = "tx-amount";
+      amtEl.textContent = formatWon(item.amount);
+
+      top.appendChild(meta);
+      top.appendChild(amtEl);
+
+      const actions = document.createElement("div");
+      actions.className = "tx-actions";
+      actions.style.marginTop = "10px";
+
+      const editBtn = document.createElement("button");
+      editBtn.type = "button";
+      editBtn.className = "btn-secondary";
+      editBtn.textContent = "수정";
+      editBtn.addEventListener("click", function () {
+        openEditAssetModal(item);
+      });
+
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "btn-danger";
+      delBtn.textContent = "삭제";
+      delBtn.addEventListener("click", function () {
+        openDeleteModal("asset", item.id, item.name + " (" + formatWon(item.amount) + ") 자산을 삭제하시겠습니까?");
+      });
+
+      actions.appendChild(editBtn);
+      actions.appendChild(delBtn);
+
+      card.appendChild(top);
+      card.appendChild(actions);
+      listEl.appendChild(card);
+    }
+
+    el.assetListContainer.appendChild(listEl);
+  }
+
   function openAddModal() {
+    if (activeTab === "assets") {
+      openAddAssetModal();
+      return;
+    }
     el.modalTitle.textContent = "기록 추가";
     el.entryId.value = "";
     el.entryDate.value = selectedDate || getKstDateParts().ymd;
@@ -1222,23 +1738,53 @@
     el.entryModal.classList.remove("open");
   }
 
-  function openDeleteModal(item) {
-    pendingDeleteId = item.id;
-    el.confirmText.textContent = item.date + " " + item.category + " " + formatWon(item.amount) + " 기록을 삭제하시겠습니까?";
+  function openAddAssetModal() {
+    el.assetModalTitle.textContent = "자산 추가";
+    el.assetId.value = "";
+    el.assetType.value = "bank";
+    el.assetName.value = "";
+    el.assetAmount.value = "";
+    el.assetError.textContent = "";
+    el.assetModal.classList.add("open");
+  }
+
+  function openEditAssetModal(item) {
+    el.assetModalTitle.textContent = "자산 수정";
+    el.assetId.value = item.id;
+    el.assetType.value = item.type;
+    el.assetName.value = item.name;
+    el.assetAmount.value = String(item.amount);
+    el.assetError.textContent = "";
+    el.assetModal.classList.add("open");
+  }
+
+  function closeAssetModal() {
+    el.assetModal.classList.remove("open");
+  }
+
+  function openDeleteModal(kind, id, message, extra) {
+    pendingDelete = {
+      kind: kind,
+      id: id,
+      type: extra && extra.type,
+      name: extra && extra.name
+    };
+    el.confirmText.textContent = message;
     el.confirmModal.classList.add("open");
   }
 
   function closeDeleteModal() {
-    pendingDeleteId = null;
+    pendingDelete = null;
     el.confirmModal.classList.remove("open");
   }
 
   function closeRestoreModal() {
-    pendingRestoreRecords = null;
+    pendingRestoreBundle = null;
     el.restoreModal.classList.remove("open");
   }
 
-  function parseValidAmount(raw) {
+  function parseValidAmount(raw, minValue) {
+    const minNum = minValue === 0 ? 0 : 1;
     const cleaned = String(raw).replace(/,/g, "").trim();
     if (!cleaned) {
       return { ok: false, message: "금액을 입력해 주세요." };
@@ -1247,11 +1793,11 @@
       return { ok: false, message: "금액은 숫자만 입력해 주세요." };
     }
     if (cleaned.indexOf(".") !== -1) {
-      return { ok: false, message: "소수는 입력할 수 없습니다. 1원 이상의 정수만 입력해 주세요." };
+      return { ok: false, message: "소수는 입력할 수 없습니다. " + minNum + "원 이상의 정수만 입력해 주세요." };
     }
     const num = Number(cleaned);
-    if (!Number.isSafeInteger(num) || num < 1) {
-      return { ok: false, message: "금액은 1원 이상의 정수만 입력할 수 있습니다." };
+    if (!Number.isSafeInteger(num) || num < minNum) {
+      return { ok: false, message: "금액은 " + minNum + "원 이상의 정수만 입력할 수 있습니다." };
     }
     return { ok: true, value: num };
   }
@@ -1266,7 +1812,7 @@
       return;
     }
 
-    const amountCheck = parseValidAmount(el.entryAmount.value);
+    const amountCheck = parseValidAmount(el.entryAmount.value, 1);
     if (!amountCheck.ok) {
       el.formError.textContent = amountCheck.message;
       return;
@@ -1323,10 +1869,80 @@
     render();
   }
 
+  function handleSaveAsset(event) {
+    event.preventDefault();
+    el.assetError.textContent = "";
+
+    const typeVal = el.assetType.value === "stock" ? "stock" : "bank";
+    const nameVal = el.assetName.value.trim();
+    if (!nameVal) {
+      el.assetError.textContent = "자산 이름을 입력해 주세요.";
+      return;
+    }
+
+    const amountCheck = parseValidAmount(el.assetAmount.value, 0);
+    if (!amountCheck.ok) {
+      el.assetError.textContent = amountCheck.message;
+      return;
+    }
+
+    const idVal = el.assetId.value;
+    const prevAssets = assets.slice();
+
+    if (idVal) {
+      const idx = assets.findIndex(function (a) { return a.id === idVal; });
+      if (idx === -1) {
+        el.assetError.textContent = "수정할 자산을 찾을 수 없습니다.";
+        return;
+      }
+      assets[idx] = {
+        id: idVal,
+        type: typeVal,
+        name: nameVal,
+        amount: amountCheck.value
+      };
+    } else {
+      assets.push({
+        id: "asset_" + Date.now() + "_" + Math.random().toString(36).slice(2, 8),
+        type: typeVal,
+        name: nameVal,
+        amount: amountCheck.value
+      });
+    }
+
+    if (!saveAssets()) {
+      assets = prevAssets;
+      el.assetError.textContent = "자산 저장에 실패하여 변경사항이 적용되지 않았습니다.";
+      return;
+    }
+
+    closeAssetModal();
+    renderAssets();
+  }
+
   function handleConfirmDelete() {
-    if (!pendingDeleteId) return;
+    if (!pendingDelete) return;
+    if (pendingDelete.kind === "category") {
+      const catType = pendingDelete.type;
+      const catName = pendingDelete.name;
+      closeDeleteModal();
+      executeDeleteCategory(catType, catName);
+      return;
+    }
+
+    if (pendingDelete.kind === "asset") {
+      const prevAssets = assets.slice();
+      assets = assets.filter(function (a) { return a.id !== pendingDelete.id; });
+      if (!saveAssets()) {
+        assets = prevAssets;
+      }
+      closeDeleteModal();
+      renderAssets();
+      return;
+    }
+
     const prevRecords = records.slice();
-    records = records.filter(function (r) { return r.id !== pendingDeleteId; });
+    records = records.filter(function (r) { return r.id !== pendingDelete.id; });
     if (!saveRecords()) {
       records = prevRecords;
     }
@@ -1350,33 +1966,71 @@
   function exportAllJson() {
     const payload = {
       app: "ledger_app",
+      version: 2,
       storageKey: STORAGE_KEY,
+      assetsStorageKey: ASSETS_STORAGE_KEY,
+      categoriesStorageKey: CATEGORIES_STORAGE_KEY,
       exportedAt: new Date().toISOString(),
       count: records.length,
-      records: sortByDateDesc(records)
+      records: sortByDateDesc(records),
+      assets: assets.slice(),
+      categories: cloneCategories(categories)
     };
     const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8;" });
     triggerDownload(blob, "가계부_백업_" + getKstDateParts().ymd + ".json");
-    showStatusNotice("전체 기록 " + records.length + "건을 JSON 파일로 백업했습니다.");
+    showStatusNotice("전체 기록 " + records.length + "건, 자산 " + assets.length + "건, 카테고리를 JSON 파일로 백업했습니다.");
   }
 
-  function extractBackupRecords(parsed) {
-    let candidate = null;
+  function extractBackupBundle(parsed) {
+    let rawRecords = null;
+    let hasAssetsField = false;
+    let rawAssets = [];
+    let nextCategories = cloneCategories(categories);
+
     if (Array.isArray(parsed)) {
-      candidate = parsed;
+      rawRecords = parsed;
     } else if (parsed && typeof parsed === "object" && Array.isArray(parsed.records)) {
-      candidate = parsed.records;
+      rawRecords = parsed.records;
+      if (parsed.assets !== undefined) {
+        if (!Array.isArray(parsed.assets)) {
+          return { ok: false, message: "백업 파일의 자산 형식이 올바르지 않습니다. 기존 기록과 자산은 그대로 유지됩니다." };
+        }
+        hasAssetsField = true;
+        rawAssets = parsed.assets;
+      }
+      if (parsed.categories && typeof parsed.categories === "object") {
+        nextCategories = {
+          expense: normalizeCategoryList(parsed.categories.expense),
+          income: normalizeCategoryList(parsed.categories.income)
+        };
+      }
     } else {
-      return { ok: false, message: "올바른 가계부 백업 JSON 형식이 아닙니다. 기존 기록은 그대로 유지됩니다." };
+      return { ok: false, message: "올바른 가계부 백업 JSON 형식이 아닙니다. 기존 기록과 자산은 그대로 유지됩니다." };
     }
 
-    for (let i = 0; i < candidate.length; i += 1) {
-      if (!isValidRecord(candidate[i])) {
-        return { ok: false, message: "백업 파일에 손상되거나 잘못된 기록이 있어 가져오기를 취소했습니다. 기존 기록은 그대로 유지됩니다." };
+    for (let i = 0; i < rawRecords.length; i += 1) {
+      if (!isValidRecord(rawRecords[i])) {
+        return { ok: false, message: "백업 파일에 손상되거나 잘못된 기록이 있어 가져오기를 취소했습니다. 기존 기록과 자산은 그대로 유지됩니다." };
       }
     }
 
-    return { ok: true, records: candidate.slice() };
+    if (hasAssetsField) {
+      for (let i = 0; i < rawAssets.length; i += 1) {
+        if (!isValidAsset(rawAssets[i])) {
+          return { ok: false, message: "백업 파일에 잘못된 자산 항목이 있어 가져오기를 취소했습니다. 기존 기록과 자산은 그대로 유지됩니다." };
+        }
+      }
+    }
+
+    return {
+      ok: true,
+      bundle: {
+        records: rawRecords.slice(),
+        hasAssetsField: hasAssetsField,
+        assets: hasAssetsField ? rawAssets.slice() : assets.slice(),
+        categories: nextCategories
+      }
+    };
   }
 
   function handleBackupFileChange(event) {
@@ -1388,42 +2042,100 @@
     reader.onload = function () {
       try {
         const parsed = JSON.parse(String(reader.result || ""));
-        const check = extractBackupRecords(parsed);
+        const check = extractBackupBundle(parsed);
         if (!check.ok) {
           showStatusNotice(check.message);
           return;
         }
-        pendingRestoreRecords = check.records;
+        pendingRestoreBundle = check.bundle;
+        const assetMsg = check.bundle.hasAssetsField
+          ? "자산 " + check.bundle.assets.length + "건이 포함되어 현재 자산을 덮어씁니다."
+          : "자산 정보가 없는 예전 백업이므로 현재 자산(" + assets.length + "건)은 그대로 유지됩니다.";
         el.restoreText.textContent =
-          "선택한 백업 파일에 " +
-          check.records.length +
-          "건의 기록이 있습니다. 복원하면 현재 기록을 덮어씁니다. 계속하시겠습니까?";
+          "선택한 백업 파일에 기록 " +
+          check.bundle.records.length +
+          "건이 있습니다. 복원하면 현재 기록·카테고리를 덮어쓰며, " +
+          assetMsg +
+          " 계속하시겠습니까?";
         el.restoreModal.classList.add("open");
       } catch (err) {
-        showStatusNotice("JSON 파일을 읽을 수 없습니다. 올바른 백업 파일인지 확인해 주세요. 기존 기록은 그대로 유지됩니다.");
+        showStatusNotice("JSON 파일을 읽을 수 없습니다. 올바른 백업 파일인지 확인해 주세요. 기존 기록과 자산은 그대로 유지됩니다.");
       }
     };
     reader.onerror = function () {
-      showStatusNotice("파일을 불러오는 중 오류가 발생했습니다. 기존 기록은 그대로 유지됩니다.");
+      showStatusNotice("파일을 불러오는 중 오류가 발생했습니다. 기존 기록과 자산은 그대로 유지됩니다.");
     };
     reader.readAsText(file, "utf-8");
   }
 
-  function handleConfirmRestore() {
-    if (!pendingRestoreRecords) return;
-    const prevRecords = records.slice();
-    const prevHealthy = storageHealthy;
-    records = pendingRestoreRecords.slice();
-    storageHealthy = true;
+  function snapshotStorage() {
+    return {
+      recordsRaw: window.localStorage.getItem(STORAGE_KEY),
+      assetsRaw: window.localStorage.getItem(ASSETS_STORAGE_KEY),
+      categoriesRaw: window.localStorage.getItem(CATEGORIES_STORAGE_KEY)
+    };
+  }
 
-    if (!saveRecords()) {
+  function rollbackStorage(snap) {
+    try {
+      if (snap.recordsRaw === null) window.localStorage.removeItem(STORAGE_KEY);
+      else window.localStorage.setItem(STORAGE_KEY, snap.recordsRaw);
+
+      if (snap.assetsRaw === null) window.localStorage.removeItem(ASSETS_STORAGE_KEY);
+      else window.localStorage.setItem(ASSETS_STORAGE_KEY, snap.assetsRaw);
+
+      if (snap.categoriesRaw === null) window.localStorage.removeItem(CATEGORIES_STORAGE_KEY);
+      else window.localStorage.setItem(CATEGORIES_STORAGE_KEY, snap.categoriesRaw);
+    } catch (e) {
+      // 롤백 자체 실패 시에도 메모리 상태는 이전 값으로 복원됨
+    }
+  }
+
+  function handleConfirmRestore() {
+    if (!pendingRestoreBundle) return;
+    const prevRecords = records.slice();
+    const prevAssets = assets.slice();
+    const prevCategories = cloneCategories(categories);
+    const prevHealthy = storageHealthy;
+    const prevAssetsHealthy = assetsStorageHealthy;
+    const prevCatsHealthy = categoriesStorageHealthy;
+    const snap = snapshotStorage();
+
+    records = pendingRestoreBundle.records.slice();
+    if (pendingRestoreBundle.hasAssetsField) {
+      assets = pendingRestoreBundle.assets.slice();
+    }
+    categories = cloneCategories(pendingRestoreBundle.categories);
+
+    storageHealthy = true;
+    if (pendingRestoreBundle.hasAssetsField) {
+      assetsStorageHealthy = true;
+    }
+    categoriesStorageHealthy = true;
+
+    const okRecords = saveRecords();
+    const okAssets = pendingRestoreBundle.hasAssetsField ? saveAssets() : true;
+    const okCategories = saveCategories();
+
+    if (!okRecords || !okAssets || !okCategories) {
+      rollbackStorage(snap);
       records = prevRecords;
+      assets = prevAssets;
+      categories = prevCategories;
       storageHealthy = prevHealthy;
+      assetsStorageHealthy = prevAssetsHealthy;
+      categoriesStorageHealthy = prevCatsHealthy;
+      syncStorageAlert();
       closeRestoreModal();
+      render();
+      showStatusNotice("복원 중 저장에 실패하여 이전 상태로 모두 되돌렸습니다.");
       return;
     }
 
     const restoredCount = records.length;
+    const assetNotice = pendingRestoreBundle.hasAssetsField
+      ? "자산 " + assets.length + "건"
+      : "기존 자산(" + assets.length + "건) 유지";
     selectedDate = null;
     if (records.length > 0) {
       const latest = sortByDateDesc(records)[0];
@@ -1433,7 +2145,7 @@
     }
     closeRestoreModal();
     render();
-    showStatusNotice("백업에서 " + restoredCount + "건의 기록을 복원했습니다.");
+    showStatusNotice("백업에서 기록 " + restoredCount + "건, " + assetNotice + ", 카테고리를 복원했습니다.");
   }
 
   function escapeCsvField(val) {
@@ -1476,6 +2188,8 @@
     render();
   }
 
+  el.tabLedgerBtn.addEventListener("click", function () { switchTab("ledger"); });
+  el.tabAssetsBtn.addEventListener("click", function () { switchTab("assets"); });
   el.prevMonthBtn.addEventListener("click", function () { moveMonth(-1); });
   el.nextMonthBtn.addEventListener("click", function () { moveMonth(1); });
   el.showAllBtn.addEventListener("click", function () {
@@ -1483,6 +2197,12 @@
     render();
   });
   el.searchInput.addEventListener("input", render);
+  el.addExpenseCatBtn.addEventListener("click", function () {
+    handleAddCategory("expense", el.newExpenseCatInput);
+  });
+  el.addIncomeCatBtn.addEventListener("click", function () {
+    handleAddCategory("income", el.newIncomeCatInput);
+  });
   el.exportJsonBtn.addEventListener("click", exportAllJson);
   el.quickBackupBtn.addEventListener("click", exportAllJson);
   el.importJsonBtn.addEventListener("click", function () {
@@ -1495,6 +2215,8 @@
   el.typeIncomeBtn.addEventListener("click", function () { setEntryType("income"); });
   el.cancelEntryBtn.addEventListener("click", closeEntryModal);
   el.entryForm.addEventListener("submit", handleSave);
+  el.cancelAssetBtn.addEventListener("click", closeAssetModal);
+  el.assetForm.addEventListener("submit", handleSaveAsset);
   el.cancelDeleteBtn.addEventListener("click", closeDeleteModal);
   el.confirmDeleteBtn.addEventListener("click", handleConfirmDelete);
   el.cancelRestoreBtn.addEventListener("click", closeRestoreModal);
@@ -1502,6 +2224,9 @@
 
   el.entryModal.addEventListener("click", function (e) {
     if (e.target === el.entryModal) closeEntryModal();
+  });
+  el.assetModal.addEventListener("click", function (e) {
+    if (e.target === el.assetModal) closeAssetModal();
   });
   el.confirmModal.addEventListener("click", function (e) {
     if (e.target === el.confirmModal) closeDeleteModal();
@@ -1511,6 +2236,7 @@
   });
 
   loadRecords();
+  loadAssetsAndCategories();
   render();
 })();
 </script>
